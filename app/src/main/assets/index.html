@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Civil Engineering Calculator</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#667085;--line:#e5eaf1;--accent:#1769e0;--soft:#eaf2ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+header{background:#102b50;color:white;padding:22px max(18px,calc((100% - 1120px)/2))}header h1{margin:0;font-size:23px}header p{margin:5px 0 0;color:#d6e4f6}
+main{max-width:1120px;margin:22px auto;padding:0 16px;display:grid;grid-template-columns:280px 1fr;gap:18px}
+.panel,.work{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 4px 18px #18345b0a}
+.search{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;font:inherit;margin-bottom:12px}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.cats button,.item{border:0;cursor:pointer;font:inherit}
+.cats button{background:#f0f3f8;border-radius:20px;padding:7px 10px;font-size:12px}.cats button.active{background:var(--soft);color:var(--accent);font-weight:700}
+.items{display:grid;gap:5px;max-height:68vh;overflow:auto}.item{text-align:left;padding:9px 10px;border-radius:8px;background:transparent;color:var(--ink)}.item:hover,.item.active{background:var(--soft);color:var(--accent)}
+h2{font-size:20px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:13px;color:#475467;margin-bottom:5px}.field input{width:100%;padding:11px;border:1px solid #d9e0ea;border-radius:8px;font:inherit}
+.actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}button.primary{background:var(--accent);color:white;border:0;border-radius:9px;padding:11px 18px;font:inherit;font-weight:650;cursor:pointer}button.secondary{background:#eef2f7;color:#344054;border:0;border-radius:9px;padding:11px 16px;font:inherit;cursor:pointer}
+.result{margin-top:18px;padding:16px;background:#f0f7ff;border:1px solid #d8e9ff;border-radius:10px;display:none}.result strong{display:block;font-size:22px;color:#1255b3;margin:4px 0}.result small{color:var(--muted)}
+.formula{margin-top:14px;padding:12px;background:#f8fafc;border-radius:9px;color:#475467;font-size:13px;white-space:pre-wrap}
+.note{margin-top:16px;color:#667085;font-size:12px}
+@media(max-width:760px){main{grid-template-columns:1fr}.items{max-height:240px}.fields{grid-template-columns:1fr}header h1{font-size:20px}}
+</style></head>
+<body>
+<header><h1>🏗️ Civil Engineering Calculator</h1><p>সাইট ইঞ্জিনিয়ার, কন্ট্রাক্টর ও শিক্ষার্থীদের জন্য ৩৮টি প্রয়োজনীয় ক্যালকুলেশন</p></header>
+<main>
+<aside class="panel">
+<input id="search" class="search" placeholder="ক্যালকুলেশন খুঁজুন...">
+<div class="cats" id="cats"></div><div class="items" id="items"></div>
+</aside>
+<section class="work">
+<h2 id="title">Area Calculation — ক্ষেত্রফল</h2><p class="sub" id="desc">প্রয়োজনীয় মান লিখে Calculate চাপুন।</p>
+<div class="fields" id="fields"></div>
+<div class="actions"><button class="primary" id="calc">Calculate</button><button class="secondary" id="reset">Reset</button></div>
+<div class="result" id="result"></div><div class="formula" id="formula">Formula এখানে দেখানো হবে।</div>
+<p class="note">দ্রষ্টব্য: এটি প্রাথমিক quantity estimation tool। Structural design, load capacity, footing/column safety এবং BNBC compliance-এর চূড়ান্ত সিদ্ধান্তের জন্য অনুমোদিত structural engineer-এর যাচাই আবশ্যক।</p>
+</section></main>
+<script>
+const defs=[
+{id:'area',cat:'Basic',en:'Rectangle Area',bn:'আয়তক্ষেত্রের ক্ষেত্রফল',f:[['length','দৈর্ঘ্য (ft)',10],['width','প্রস্থ (ft)',10]],u:'sft',fn:v=>v.length*v.width,formula:'Area = Length × Width'},
+{id:'tri',cat:'Basic',en:'Triangle Area',bn:'ত্রিভুজের ক্ষেত্রফল',f:[['base','ভূমি (ft)',10],['height','উচ্চতা (ft)',8]],u:'sft',fn:v=>.5*v.base*v.height,formula:'Area = ½ × Base × Height'},
+{id:'circle',cat:'Basic',en:'Circle Area',bn:'বৃত্তের ক্ষেত্রফল',f:[['radius','ব্যাসার্ধ (ft)',5]],u:'sft',fn:v=>Math.PI*v.radius**2,formula:'Area = π × r²'},
+{id:'trap',cat:'Basic',en:'Trapezoid Area',bn:'ট্রাপিজয়েড ক্ষেত্রফল',f:[['a','সমান্তরাল বাহু A (ft)',8],['b','সমান্তরাল বাহু B (ft)',12],['h','উচ্চতা (ft)',6]],u:'sft',fn:v=>(v.a+v.b)*v.h/2,formula:'Area = (A + B) × Height ÷ 2'},
+{id:'volume',cat:'Basic',en:'Rectangular Volume',bn:'আয়তাকার ঘনফল',f:[['l','দৈর্ঘ্য (ft)',10],['w','প্রস্থ (ft)',10],['h','উচ্চতা (ft)',1]],u:'cft',fn:v=>v.l*v.w*v.h,formula:'Volume = L × W × H'},
+{id:'cylinder',cat:'Basic',en:'Cylinder Volume',bn:'সিলিন্ডারের ঘনফল',f:[['r','ব্যাসার্ধ (ft)',2],['h','উচ্চতা (ft)',10]],u:'cft',fn:v=>Math.PI*v.r*v.r*v.h,formula:'Volume = π × r² × h'},
+{id:'sqm',cat:'Basic',en:'SFT to SQM',bn:'বর্গফুট থেকে বর্গমিটার',f:[['x','ক্ষেত্রফল (sft)',100]],u:'sqm',fn:v=>v.x*.092903,formula:'1 sft = 0.092903 sqm'},
+{id:'cftcum',cat:'Basic',en:'CFT to Cubic Meter',bn:'ঘনফুট থেকে ঘনমিটার',f:[['x','আয়তন (cft)',100]],u:'m³',fn:v=>v.x*.0283168,formula:'1 cft = 0.0283168 m³'},
+{id:'ftm',cat:'Basic',en:'Feet to Meter',bn:'ফুট থেকে মিটার',f:[['x','দৈর্ঘ্য (ft)',10]],u:'m',fn:v=>v.x*.3048,formula:'1 ft = 0.3048 m'},
+{id:'brick',cat:'Masonry',en:'Brick Quantity',bn:'ইটের সংখ্যা (প্রাথমিক)',f:[['area','দেয়ালের ক্ষেত্রফল (sft)',100],['thick','দেয়ালের পুরুত্ব (inch)',5],['waste','অপচয় (%)',5]],u:'টি ইট',fn:v=>{let vol=v.area*v.thick/12;return vol*144/ (9.5*4.5*2.75/1728)*(1+v.waste/100)},formula:'Wall volume ÷ (একটি ইটের nominal volume) + wastage'},
+{id:'brickmortar',cat:'Masonry',en:'Brickwork Mortar Volume',bn:'ইটের গাঁথুনির মর্টার',f:[['vol','ইটের কাজের ভলিউম (cft)',100],['ratio','মর্টার অনুপাতের অংশ (যেমন 6)',6]],u:'cft wet',fn:v=>v.vol*.25,formula:'আনুমানিক wet mortar = Brickwork volume × 25% (প্রকল্পভেদে পরিবর্তনশীল)'},
+{id:'plaster',cat:'Masonry',en:'Plaster Mortar',bn:'প্লাস্টারের মর্টার',f:[['area','প্লাস্টারের ক্ষেত্রফল (sft)',500],['thick','পুরুত্ব (inch)',0.5]],u:'cft wet',fn:v=>v.area*v.thick/12,formula:'Wet mortar volume = Area × Thickness'},
+{id:'concrete',cat:'Concrete',en:'Concrete Wet Volume',bn:'কংক্রিটের ভেজা ভলিউম',f:[['l','দৈর্ঘ্য (ft)',10],['w','প্রস্থ (ft)',10],['h','পুরুত্ব (inch)',6]],u:'cft',fn:v=>v.l*v.w*v.h/12,formula:'Wet volume = L × W × Thickness(ft)'},
+{id:'dry',cat:'Concrete',en:'Concrete Dry Volume',bn:'কংক্রিটের শুকনো ভলিউম',f:[['wet','ভেজা ভলিউম (cft)',100],['factor','Dry factor',1.54]],u:'cft',fn:v=>v.wet*v.factor,formula:'Dry volume = Wet volume × 1.54 (সাধারণ estimation factor)'},
+{id:'cement',cat:'Concrete',en:'Cement Bags',bn:'সিমেন্টের ব্যাগ',f:[['vol','শুকনো ভলিউম (cft)',100],['c','সিমেন্ট অনুপাত',1],['s','বালু অনুপাত',1.5],['a','খোয়া অনুপাত',3]],u:'50 kg bag',fn:v=>v.vol*(v.c/(v.c+v.s+v.a))/1.25,formula:'Cement cft ÷ 1.25 cft per 50 kg bag'},
+{id:'sand',cat:'Concrete',en:'Sand Quantity',bn:'বালুর পরিমাণ',f:[['vol','শুকনো ভলিউম (cft)',100],['c','সিমেন্ট অনুপাত',1],['s','বালু অনুপাত',1.5],['a','খোয়া অনুপাত',3]],u:'cft',fn:v=>v.vol*v.s/(v.c+v.s+v.a),formula:'Dry volume × Sand ratio ÷ Total ratio'},
+{id:'aggregate',cat:'Concrete',en:'Aggregate Quantity',bn:'খোয়ার পরিমাণ',f:[['vol','শুকনো ভলিউম (cft)',100],['c','সিমেন্ট অনুপাত',1],['s','বালু অনুপাত',1.5],['a','খোয়া অনুপাত',3]],u:'cft',fn:v=>v.vol*v.a/(v.c+v.s+v.a),formula:'Dry volume × Aggregate ratio ÷ Total ratio'},
+{id:'mix',cat:'Concrete',en:'Concrete Mix Material Summary',bn:'কংক্রিট মিক্স ম্যাটেরিয়াল',f:[['l','দৈর্ঘ্য (ft)',10],['w','প্রস্থ (ft)',10],['h','পুরুত্ব (inch)',6],['c','সিমেন্ট অনুপাত',1],['s','বালু অনুপাত',1.5],['a','খোয়া অনুপাত',3]],u:'summary',fn:v=>{let wet=v.l*v.w*v.h/12,dry=wet*1.54,t=v.c+v.s+v.a;return {wet,dry,cement:dry*v.c/t/1.25,sand:dry*v.s/t,aggregate:dry*v.a/t}},formula:'Wet = L×W×T; Dry = Wet×1.54; এরপর mix ratio অনুযায়ী ভাগ'},
+{id:'rebar',cat:'Steel',en:'Rebar Weight',bn:'রডের ওজন',f:[['d','রডের ডায়া (mm)',16],['len','মোট দৈর্ঘ্য (m)',100]],u:'kg',fn:v=>v.d*v.d/162*v.len,formula:'Weight (kg) = D² ÷ 162 × Length(m)'},
+{id:'barcount',cat:'Steel',en:'Rebar Total Length',bn:'রডের মোট দৈর্ঘ্য',f:[['n','রডের সংখ্যা',20],['len','প্রতি রডের দৈর্ঘ্য (ft)',40]],u:'ft',fn:v=>v.n*v.len,formula:'Total length = Number of bars × Length per bar'},
+{id:'lap',cat:'Steel',en:'Rebar Lap Length',bn:'রডের ল্যাপিং',f:[['d','রডের ডায়া (mm)',16],['mult','গুণিতক (যেমন 50)',50]],u:'mm',fn:v=>v.d*v.mult,formula:'Lap length = Bar diameter × specified multiplier (project/code dependent)'},
+{id:'steelton',cat:'Steel',en:'Steel kg to Ton',bn:'কেজি থেকে টন',f:[['kg','রডের ওজন (kg)',1000]],u:'ton',fn:v=>v.kg/1000,formula:'Metric ton = kg ÷ 1000'},
+{id:'columnvol',cat:'Concrete',en:'Column Concrete',bn:'কলামের কংক্রিট',f:[['b','প্রস্থ (inch)',12],['d','দৈর্ঘ্য (inch)',18],['h','উচ্চতা (ft)',10],['n','কলামের সংখ্যা',4]],u:'cft',fn:v=>v.b*v.d/144*v.h*v.n,formula:'Volume = (B×D ÷ 144) × H × Number'},
+{id:'beamvol',cat:'Concrete',en:'Beam Concrete',bn:'বিমের কংক্রিট',f:[['b','প্রস্থ (inch)',10],['d','গভীরতা (inch)',18],['l','দৈর্ঘ্য (ft)',20],['n','বিমের সংখ্যা',4]],u:'cft',fn:v=>v.b*v.d/144*v.l*v.n,formula:'Volume = (B×D ÷ 144) × L × Number'},
+{id:'slab',cat:'Concrete',en:'Slab Concrete',bn:'স্ল্যাবের কংক্রিট',f:[['l','দৈর্ঘ্য (ft)',30],['w','প্রস্থ (ft)',20],['t','পুরুত্ব (inch)',5]],u:'cft',fn:v=>v.l*v.w*v.t/12,formula:'Volume = L × W × Thickness(ft)'},
+{id:'footing',cat:'Concrete',en:'Footing Concrete',bn:'ফুটিংয়ের কংক্রিট',f:[['l','দৈর্ঘ্য (ft)',6],['w','প্রস্থ (ft)',6],['t','পুরুত্ব (ft)',1.5],['n','সংখ্যা',4]],u:'cft',fn:v=>v.l*v.w*v.t*v.n,formula:'Volume = L × W × T × Number'},
+{id:'excavate',cat:'Earthwork',en:'Excavation Volume',bn:'মাটি কাটার পরিমাণ',f:[['l','দৈর্ঘ্য (ft)',10],['w','প্রস্থ (ft)',10],['d','গভীরতা (ft)',5],['n','সংখ্যা',1]],u:'cft',fn:v=>v.l*v.w*v.d*v.n,formula:'Excavation = L × W × Depth × Number'},
+{id:'swell',cat:'Earthwork',en:'Soil Swell Volume',bn:'মাটির swell volume',f:[['bank','প্রাকৃতিক মাটি (cft)',100],['swell','Swell (%)',25]],u:'cft loose',fn:v=>v.bank*(1+v.swell/100),formula:'Loose volume = Bank volume × (1 + swell%)'},
+{id:'truck',cat:'Earthwork',en:'Truck Trips',bn:'ট্রাকের সংখ্যা',f:[['vol','মোট মাটি/বালু (cft)',1000],['cap','ট্রাক ধারণক্ষমতা (cft)',300]],u:'টি ট্রিপ',fn:v=>Math.ceil(v.vol/v.cap),formula:'Trips = Total volume ÷ truck capacity (rounded up)'},
+{id:'paint',cat:'Finishing',en:'Paint Area',bn:'রংয়ের ক্ষেত্রফল',f:[['l','দেয়ালের দৈর্ঘ্য (ft)',12],['h','উচ্চতা (ft)',10],['n','দেয়ালের সংখ্যা',4],['o','খোলা অংশ (sft)',40]],u:'sft',fn:v=>Math.max(0,v.l*v.h*v.n-v.o),formula:'Paint area = Total wall area − openings'},
+{id:'paintlitre',cat:'Finishing',en:'Paint Quantity',bn:'রংয়ের পরিমাণ',f:[['area','রংয়ের ক্ষেত্রফল (sft)',500],['coverage','প্রতি লিটারে কভারেজ (sft)',100],['coat','কোট সংখ্যা',2]],u:'litre',fn:v=>v.area*v.coat/v.coverage,formula:'Paint (L) = Area × Coats ÷ Coverage per litre'},
+{id:'tiles',cat:'Finishing',en:'Floor Tiles',bn:'ফ্লোর টাইলসের সংখ্যা',f:[['area','ফ্লোর এরিয়া (sft)',200],['l','টাইলস দৈর্ঘ্য (inch)',24],['w','টাইলস প্রস্থ (inch)',24],['waste','অপচয় (%)',5]],u:'টি',fn:v=>v.area/(v.l*v.w/144)*(1+v.waste/100),formula:'Tiles = Floor area ÷ tile area × (1 + wastage)'},
+{id:'walltile',cat:'Finishing',en:'Wall Tiles',bn:'ওয়াল টাইলসের সংখ্যা',f:[['area','দেয়ালের ক্ষেত্রফল (sft)',100],['l','টাইলস দৈর্ঘ্য (inch)',12],['w','টাইলস প্রস্থ (inch)',12],['waste','অপচয় (%)',5]],u:'টি',fn:v=>v.area/(v.l*v.w/144)*(1+v.waste/100),formula:'Tiles = Wall area ÷ tile area × (1 + wastage)'},
+{id:'tank',cat:'Water',en:'Rectangular Tank Capacity',bn:'পানির ট্যাংকের ধারণক্ষমতা',f:[['l','দৈর্ঘ্য (ft)',8],['w','প্রস্থ (ft)',6],['h','পানির উচ্চতা (ft)',5]],u:'litre',fn:v=>v.l*v.w*v.h*28.3168,formula:'Litres = L × W × H × 28.3168'},
+{id:'water',cat:'Water',en:'Daily Water Demand',bn:'দৈনিক পানির চাহিদা',f:[['people','ব্যবহারকারীর সংখ্যা',10],['per','জনপ্রতি চাহিদা (litre/day)',135]],u:'litre/day',fn:v=>v.people*v.per,formula:'Demand = People × per-person demand'},
+{id:'far',cat:'Planning',en:'FAR Calculation',bn:'FAR হিসাব',f:[['gfa','মোট floor area (sft)',8000],['plot','প্লটের আয়তন (sft)',4000]],u:'FAR',fn:v=>v.gfa/v.plot,formula:'FAR = Total floor area ÷ Plot area'},
+{id:'mgc',cat:'Planning',en:'Ground Coverage',bn:'গ্রাউন্ড কভারেজ',f:[['building','ভবনের footprint (sft)',2000],['plot','প্লটের আয়তন (sft)',4000]],u:'%',fn:v=>v.building/v.plot*100,formula:'Ground coverage = Footprint ÷ Plot area × 100'},
+{id:'electric',cat:'MEP',en:'Electricity Bill Estimate',bn:'বিদ্যুৎ বিলের হিসাব',f:[['unit','ব্যবহৃত ইউনিট (kWh)',300],['rate','প্রতি ইউনিট মূল্য (৳)',8]],u:'৳',fn:v=>v.unit*v.rate,formula:'Bill estimate = kWh × unit rate (অন্যান্য চার্জ বাদে)'},
+{id:'ohm',cat:'MEP',en:'Ohm’s Law Voltage',bn:'ওহমের সূত্রে ভোল্টেজ',f:[['i','কারেন্ট (A)',5],['r','রেজিস্ট্যান্স (Ω)',10]],u:'Volt',fn:v=>v.i*v.r,formula:'V = I × R'},
+{id:'density',cat:'Materials',en:'Material Weight',bn:'ম্যাটেরিয়ালের ওজন',f:[['vol','ভলিউম (m³)',1],['density','ঘনত্ব (kg/m³)',2400]],u:'kg',fn:v=>v.vol*v.density,formula:'Weight = Volume × Density'},
+{id:'unitwt',cat:'Materials',en:'Unit Weight of Rebar',bn:'রডের প্রতি মিটার ওজন',f:[['d','ডায়া (mm)',12]],u:'kg/m',fn:v=>v.d*v.d/162,formula:'Unit weight = D² ÷ 162'},
+{id:'stair',cat:'Planning',en:'Staircase Pitch',bn:'সিঁড়ির ঢাল',f:[['rise','মোট উচ্চতা (ft)',10],['run','মোট horizontal run (ft)',12]],u:'degree',fn:v=>Math.atan(v.rise/v.run)*180/Math.PI,formula:'Pitch = tan⁻¹(Total rise ÷ Total run)'},
+{id:'brickwall',cat:'Masonry',en:'Wall Volume',bn:'দেয়ালের ভলিউম',f:[['l','দৈর্ঘ্য (ft)',20],['h','উচ্চতা (ft)',10],['t','পুরুত্ব (inch)',5]],u:'cft',fn:v=>v.l*v.h*v.t/12,formula:'Wall volume = L × H × Thickness(ft)'}
+];
+let active=defs[0],cat='All';
+const $=id=>document.getElementById(id);
+function renderCats(){let cs=['All',...new Set(defs.map(x=>x.cat))];$('cats').innerHTML=cs.map(c=>`<button class="${cat===c?'active':''}" data-cat="${c}">${c}</button>`).join('');$('cats').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;renderCats();renderItems()})}
+function renderItems(){let q=$('search').value.toLowerCase();let list=defs.filter(d=>(cat==='All'||d.cat===cat)&&(d.en+' '+d.bn).toLowerCase().includes(q));$('items').innerHTML=list.map(d=>`<button class="item ${d.id===active.id?'active':''}" data-id="${d.id}">${d.en}<br><small>${d.bn}</small></button>`).join('');$('items').querySelectorAll('button').forEach(b=>b.onclick=()=>select(b.dataset.id))}
+function select(id){active=defs.find(d=>d.id===id);$('title').textContent=active.en+' — '+active.bn;$('desc').textContent='প্রয়োজনীয় মান লিখে Calculate চাপুন।';$('fields').innerHTML=active.f.map(([k,label,val])=>`<div class="field"><label>${label}</label><input type="number" step="any" id="v_${k}" value="${val}"></div>`).join('');$('result').style.display='none';$('formula').textContent='Formula: '+active.formula;renderItems()}
+function calculate(){let v={};for(let [k] of active.f){let x=Number($('v_'+k).value);if(!Number.isFinite(x)){alert('সঠিক সংখ্যা লিখুন');return}v[k]=x}if(Object.values(v).some(x=>x<0)){alert('ঋণাত্মক মান গ্রহণযোগ্য নয়');return}let out=active.fn(v);let box=$('result');box.style.display='block';if(typeof out==='object'){box.innerHTML='<b>ফলাফল</b>'+Object.entries(out).map(([k,x])=>`<strong>${k}: ${fmt(x)}</strong>`).join('')+'<small>একক: উপরে উল্লেখিত অনুযায়ী</small>'}else{box.innerHTML=`<small>Calculated Result</small><strong>${fmt(out)} ${active.u}</strong><small>${active.bn}</small>`}}
+function fmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:3})}
+$('calc').onclick=calculate;$('reset').onclick=()=>select(active.id);$('search').oninput=renderItems;renderCats();renderItems();select('area');
+</script></body></html>
